@@ -2274,7 +2274,7 @@ function handleAction(action, el, e) {
   if (e) e.preventDefault();
   switch (action) {
     case 'go-home': navigate('home'); break;
-    case 'go-view': { const v = el.dataset.view; if (['home', 'sent', 'drafts', 'scheduled', 'templates', 'contacts', 'labels'].includes(v)) navigate(v); break; }
+    case 'go-view': { const v = el.dataset.view; if (['home', 'sent', 'drafts', 'scheduled', 'templates', 'contacts', 'labels', 'settings'].includes(v)) navigate(v); break; }
     case 'go-account': settingsTab = 'account'; navigate('settings'); break;
     case 'toggle-theme': { const dark = document.documentElement.dataset.theme === 'dark'; patchSettings({ theme: dark ? 'light' : 'dark' }); break; }
     case 'compose': openCompose(); break;
