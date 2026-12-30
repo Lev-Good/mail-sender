@@ -1,0 +1,40 @@
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { attach } = require('./cdp.cjs');
+const TMP = path.join(os.tmpdir(), 'ms-e2e');
+const SHOTS = path.join(TMP, 'shots');
+const FILES = path.join(TMP, 'files');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  const { browser, page } = await attach();
+  const clearToasts = async () => { await page.evaluate(() => document.querySelectorAll('#toastRoot .toast').forEach((t) => t.remove())); };
+  if ((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark') { await page.click('#themeToggle'); await sleep(700); }
+  await page.click('.nav-item[data-view="home"]'); await sleep(500);
+  await page.click('.compose-btn'); await page.waitForSelector('.compose-dialog'); await sleep(400);
+  await page.fill('.chips-input[data-field="to"] input', 'yossi.levi@example.com'); await page.keyboard.press('Enter');
+  await page.fill('#composeSubject', 'הצעת מחיר – פרויקט מיתוג 2026');
+  await page.evaluate(() => {
+    const b = document.querySelector('#composeBody');
+    b.innerHTML = '<h2 style="color:#0a4a9a">הצעת מחיר – פרויקט מיתוג 2026</h2><p>שלום יוסי,</p><p>תודה על השיחה. מצורפת הצעת המחיר המלאה:</p>';
+    b.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  });
+  await page.click('[data-action="compose-labels"]'); await page.waitForSelector('.modal-layer[data-layer="compose-labels"]');
+  for (const ln of ['הצעות מחיר', 'לקוחות']) await page.locator('#composeLabelChecks label.label-check', { hasText: ln }).click();
+  await page.click('[data-action="apply-compose-labels"]'); await sleep(500);
+  await page.setInputFiles('#attachInput', [path.join(FILES, 'הצעת-מחיר-2026.pdf'), path.join(FILES, 'נספח-פרויקט.xlsx')]);
+  await page.waitForFunction(() => document.querySelectorAll('.attachment-chip').length >= 2, null, { timeout: 8000, polling: 120 });
+  await sleep(600);
+  await page.evaluate(() => { const s = document.querySelector('.compose-editor-wrap .editor-scroll'); if (s) s.scrollTop = 0; });
+  await clearToasts();
+  await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+  await sleep(500);
+  await page.screenshot({ path: path.join(SHOTS, 'promo-compose-light.png'), timeout: 20000 });
+  console.log('shot promo-compose-light');
+  await page.click('[data-action="compose-discard"]'); await page.waitForSelector('.modal-layer[data-layer="confirm"]', { timeout: 6000 });
+  await page.click('.modal-layer[data-layer="confirm"] [data-cf="ok"]');
+  await page.waitForFunction(() => !document.querySelector('.modal-layer[data-layer="compose"]'), null, { timeout: 8000, polling: 120 });
+  await sleep(500); await clearToasts();
+  await Promise.race([browser.close().catch(() => {}), sleep(2000)]);
+  process.exit(0);
+})().catch((e) => { console.error('FAILED:', e); process.exit(1); });

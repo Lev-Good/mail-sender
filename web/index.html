@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="light" data-density="comfortable">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>דואר יוצא — שליחת מיילים ב-Gmail</title>
+  <link rel="icon" type="image/png" href="assets/app-256.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/win11.css">
+  <script src="vendor/purify.min.js"></script>
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <button type="button" class="brand" data-action="go-home" aria-label="דואר יוצא — חזרה לסקירה">
+        <span class="brand-mark" aria-hidden="true"><img src="assets/app-256.png" alt=""></span>
+        <span class="brand-text">
+          <strong>דואר יוצא</strong>
+          <small>שירות לשליחת מיילים בלבד</small>
+        </span>
+      </button>
+
+      <div class="search-wrap" id="searchWrap">
+        <span class="search-icon" id="searchIcon" aria-hidden="true"></span>
+        <input id="globalSearch" type="search" placeholder="חיפוש בטיוטות, בשליחות, באנשי קשר ובתבניות…" autocomplete="off" spellcheck="false" aria-label="חיפוש" aria-controls="searchPanel" aria-expanded="false">
+        <button type="button" class="search-clear" id="searchClear" aria-label="ניקוי החיפוש" hidden></button>
+        <kbd class="search-kbd" id="searchKbd">Ctrl K</kbd>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn topbar-icon" id="themeToggle" data-action="toggle-theme" title="מצב כהה / בהיר" aria-label="מעבר בין מצב כהה לבהיר"></button>
+        <button type="button" class="account-chip" id="accountChip" data-action="go-account"></button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside class="sidebar" aria-label="ניווט ראשי">
+        <button type="button" class="btn btn-primary compose-btn" data-action="compose" title="כתיבת מייל חדש (Ctrl+N)">
+          <span id="composeBtnIcon"></span>
+          <span class="compose-btn-text">כתיבת מייל</span>
+          <kbd>Ctrl N</kbd>
+        </button>
+        <nav class="nav" id="mainNav"></nav>
+        <div class="sidebar-labels" id="sidebarLabels"></div>
+        <div class="sidebar-footer" id="sidebarFooter"></div>
+      </aside>
+      <main class="content" id="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div id="searchPanel" class="search-panel" hidden></div>
+  <div id="overlayRoot"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+  <input type="file" id="csvImportInput" accept=".csv,text/csv" hidden>
+  <input type="file" id="attachInput" hidden multiple>
+  <input type="file" id="inlineImageInput" accept="image/*" hidden>
+
+  <div id="bootScreen" class="boot-screen">
+    <div class="boot-inner">
+      <div class="boot-logo" id="bootLogo"></div>
+      <div class="boot-title">דואר יוצא</div>
+      <div class="boot-sub">טוען את הנתונים המקומיים…</div>
+      <div class="boot-spinner"></div>
+    </div>
+  </div>
+  <noscript><div class="noscript">האפליקציה זקוקה ל-JavaScript כדי לפעול.</div></noscript>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

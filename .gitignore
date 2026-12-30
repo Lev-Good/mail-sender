@@ -1,0 +1,23 @@
+# Build outputs
+bin/
+obj/
+dist/
+*.user
+*.suo
+
+# Runtime / portable data
+Data/
+data.json
+secret.dat
+attachments/
+
+# Local tools & attachments
+.freebuff/
+.cloud-attachments/
+.vs/
+.vscode/
+
+# Temp / OS
+*.log
+Thumbs.db
+Desktop.ini
