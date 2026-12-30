@@ -175,7 +175,8 @@ function renderShell() {
     { id: 'scheduled', label: 'מתוזמנות', iconName: 'calendar-clock', count: counts.scheduled },
     { id: 'templates', label: 'תבניות', iconName: 'layout-template', count: counts.templates },
     { id: 'contacts', label: 'אנשי קשר', iconName: 'users', count: counts.contacts },
-    { id: 'labels', label: 'תוויות', iconName: 'tags', count: S.labels.length }
+    { id: 'labels', label: 'תוויות', iconName: 'tags', count: S.labels.length },
+    { id: 'settings', label: 'הגדרות', iconName: 'settings' }
   ];
   els.nav.innerHTML = items.map((it) => `<button type="button" class="nav-item ${activeFor(it.id)}" data-action="go-view" data-view="${it.id}" title="${it.label}">${icon(it.iconName, 19)}<span class="nav-label">${it.label}</span>${it.count ? `<span class="nav-count">${it.count}</span>` : ''}</button>`).join('');
 
