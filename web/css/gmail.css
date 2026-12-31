@@ -1,0 +1,230 @@
+/* ==========================================================================
+   דואר יוצא — Gmail (Material 3) UI Theme
+   Active only when <html data-ui-style="gmail">.
+   Supports both light and dark modes.
+   ========================================================================== */
+
+html[data-ui-style="gmail"] {
+  --gm-bg: #f6f8fc;
+  --gm-surface: #ffffff;
+  --gm-search: #eaf1fb;
+  --gm-nav-active: #d3e3fd;
+  --gm-nav-active-ink: #001d35;
+  --gm-nav-hover: rgba(68, 71, 70, 0.08);
+  --gm-compose-bg: #c2e7ff;
+  --gm-compose-ink: #001d35;
+  --gm-compose-hover: #b3ddf8;
+  --gm-blue: #0b57d0;
+  --gm-border: #e1e3e1;
+  --gm-ink: #1f1f1f;
+  --gm-muted: #444746;
+
+  --bg: var(--gm-bg);
+  --surface: var(--gm-surface);
+  --surface-2: #f2f6fc;
+  --border: var(--gm-border);
+  --ink: var(--gm-ink);
+  --muted: var(--gm-muted);
+  --accent: var(--gm-blue);
+  --accent-2: #0842a0;
+  --radius: 16px;
+}
+
+html[data-ui-style="gmail"][data-theme="dark"] {
+  --gm-bg: #111111;
+  --gm-surface: #1f1f1f;
+  --gm-search: #2d2e30;
+  --gm-nav-active: #004a77;
+  --gm-nav-active-ink: #c2e7ff;
+  --gm-nav-hover: rgba(255, 255, 255, 0.08);
+  --gm-compose-bg: #c2e7ff;
+  --gm-compose-ink: #001d35;
+  --gm-compose-hover: #d3ecff;
+  --gm-blue: #a8c7fa;
+  --gm-border: #3c4043;
+  --gm-ink: #e3e3e3;
+  --gm-muted: #c4c7c5;
+
+  --bg: var(--gm-bg);
+  --surface: var(--gm-surface);
+  --surface-2: #28292a;
+  --border: var(--gm-border);
+  --ink: var(--gm-ink);
+  --muted: var(--gm-muted);
+}
+
+/* Global canvas */
+html[data-ui-style="gmail"] body {
+  background: var(--gm-bg);
+  color: var(--gm-ink);
+}
+
+/* Top bar — Gmail pill search & flat header */
+html[data-ui-style="gmail"] .topbar {
+  background: var(--gm-bg);
+  border-bottom: none;
+  box-shadow: none;
+  height: 64px;
+  padding: 8px 16px;
+}
+
+html[data-ui-style="gmail"] .search-wrap {
+  background: var(--gm-search);
+  border: none;
+  border-radius: 28px;
+  height: 46px;
+  max-width: 720px;
+  box-shadow: none;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+html[data-ui-style="gmail"] .search-wrap:focus-within {
+  background: var(--gm-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+html[data-ui-style="gmail"] .search-kbd {
+  display: none;
+}
+
+/* Sidebar — clean Gmail rail */
+html[data-ui-style="gmail"] .sidebar {
+  background: var(--gm-bg);
+  border-inline-start: none;
+  padding: 8px 12px 16px;
+  width: 256px;
+}
+
+/* Iconic Gmail rounded Compose button */
+html[data-ui-style="gmail"] .compose-btn {
+  background: var(--gm-compose-bg);
+  color: var(--gm-compose-ink);
+  border: none;
+  border-radius: 16px;
+  height: 56px;
+  width: fit-content;
+  min-width: 148px;
+  padding: 0 22px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  font-weight: 600;
+  font-size: 14.5px;
+  justify-content: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+html[data-ui-style="gmail"] .compose-btn:hover {
+  background: var(--gm-compose-hover);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+html[data-ui-style="gmail"] .compose-btn kbd {
+  display: none;
+}
+
+/* Gmail pill nav items */
+html[data-ui-style="gmail"] .nav-item {
+  border-radius: 20px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+  color: var(--gm-ink);
+  background: transparent;
+  margin-bottom: 2px;
+}
+
+html[data-ui-style="gmail"] .nav-item:hover {
+  background: var(--gm-nav-hover);
+}
+
+html[data-ui-style="gmail"] .nav-item.active {
+  background: var(--gm-nav-active);
+  color: var(--gm-nav-active-ink);
+  font-weight: 700;
+}
+
+html[data-ui-style="gmail"] .nav-item.active::before,
+html[data-ui-style="gmail"] .nav-item.active::after {
+  display: none;
+}
+
+html[data-ui-style="gmail"] .nav-item.active .nav-count {
+  color: var(--gm-nav-active-ink);
+  background: transparent;
+  font-weight: 700;
+}
+
+html[data-ui-style="gmail"] .side-label {
+  border-radius: 18px;
+}
+
+/* Main content — Gmail rounded white sheet */
+html[data-ui-style="gmail"] .content {
+  background: var(--gm-surface);
+  border-radius: 16px 16px 0 0;
+  margin: 0 16px 0 16px;
+  padding: 20px 24px 32px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* Cards & rows in Gmail style */
+html[data-ui-style="gmail"] .stat-card,
+html[data-ui-style="gmail"] .settings-card,
+html[data-ui-style="gmail"] .contact-card,
+html[data-ui-style="gmail"] .template-card {
+  border-radius: 16px;
+  border: 1px solid var(--gm-border);
+  box-shadow: none;
+}
+
+html[data-ui-style="gmail"] .mail-row {
+  border-radius: 0;
+  border-bottom: 1px solid var(--gm-border);
+  transition: box-shadow 0.12s ease, background 0.12s ease;
+}
+
+html[data-ui-style="gmail"] .mail-row:hover {
+  box-shadow: inset 1px 0 0 #dadce0, inset -1px 0 0 #dadce0, 0 1px 2px 0 rgba(60,64,67,.18), 0 1px 3px 1px rgba(60,64,67,.09);
+  position: relative;
+  z-index: 2;
+}
+
+/* Gmail pill primary buttons */
+html[data-ui-style="gmail"] .btn-primary {
+  background: var(--gm-blue);
+  color: #ffffff;
+  border-radius: 20px;
+  border: none;
+  font-weight: 600;
+}
+
+html[data-ui-style="gmail"][data-theme="dark"] .btn-primary {
+  color: #062e6f;
+}
+
+html[data-ui-style="gmail"] .btn-secondary,
+html[data-ui-style="gmail"] .btn-ghost {
+  border-radius: 20px;
+}
+
+/* Compose dialog in Gmail style */
+html[data-ui-style="gmail"] .compose-dialog {
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+}
+
+html[data-ui-style="gmail"] .compose-head {
+  background: var(--gm-search);
+  border-bottom: none;
+  color: var(--gm-ink);
+}
+
+/* Settings nav tabs in Gmail style */
+html[data-ui-style="gmail"] .settings-nav button {
+  border-radius: 20px;
+}
+
+html[data-ui-style="gmail"] .settings-nav button.active {
+  background: var(--gm-nav-active);
+  color: var(--gm-nav-active-ink);
+}

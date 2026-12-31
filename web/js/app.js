@@ -51,6 +51,8 @@ function applyAppearance() {
   const resolved = pref === 'system' ? (systemDark ? 'dark' : 'light') : pref;
   document.documentElement.dataset.theme = resolved;
   document.documentElement.dataset.density = s.density || 'comfortable';
+  const uiStyle = localStorage.getItem('doryotze_ui_style') || 'win11';
+  document.documentElement.dataset.uiStyle = uiStyle;
   const a = ACCENTS[s.accent] || ACCENTS.blue;
   document.documentElement.style.setProperty('--accent', a.a);
   document.documentElement.style.setProperty('--accent-2', a.b);
@@ -1136,8 +1138,19 @@ function renderAppearanceSettings() {
     <div class="settings-card-head"><h3>${icon('palette', 19)} מראה האפליקציה</h3><p class="card-desc">בחר מצב תצוגה, צבע ראשי וצפיפות מידע. השינויים חלים מיד ונשמרים אוטומטית.</p></div>
     <div class="form-field"><span class="form-label">מצב תצוגה</span><div class="theme-cards">${themes.map((t) => `<button type="button" class="theme-card ${s.theme === t.id ? 'active' : ''}" data-action="set-theme" data-theme-pick="${t.id}" aria-pressed="${s.theme === t.id ? 'true' : 'false'}"><span class="theme-preview ${t.cls}"><span class="tp-side"><span class="tp-bar"></span><span class="tp-bar" style="width:60%"></span></span><span class="tp-main"><span class="tp-bar" style="width:55%"></span><span class="tp-card"><span class="tp-dot"></span><span class="tp-line"></span></span></span></span><strong>${icon(t.ic, 15)} ${t.label}</strong></button>`).join('')}</div></div>
     <div class="form-field" style="margin-top:16px"><span class="form-label">צבע ראשי</span><div class="accent-grid">${Object.entries(ACCENTS).map(([id, a]) => `<button type="button" class="accent-swatch ${s.accent === id ? 'active' : ''}" data-action="set-accent" data-accent="${id}" style="--a:${a.a};--b:${a.b}" title="${a.label}" aria-label="צבע ${a.label}" aria-pressed="${s.accent === id ? 'true' : 'false'}"></button>`).join('')}</div></div>
+    <div class="form-field" style="margin-top:16px"><span class="form-label">סגנון ממשק</span><div class="segmented"><button type="button" class="${(localStorage.getItem('doryotze_ui_style') || 'win11') === 'win11' ? 'active' : ''}" data-action="set-ui-style" data-ui-style="win11">Windows 11</button><button type="button" class="${localStorage.getItem('doryotze_ui_style') === 'gmail' ? 'active' : ''}" data-action="set-ui-style" data-ui-style="gmail">Gmail</button></div><span class="field-hint">בחר בין העיצוב המוכר של Windows 11 לבין עיצוב מלא בסגנון Gmail.</span></div>
     <div class="form-field" style="margin-top:16px"><span class="form-label">צפיפות תצוגה</span><div class="segmented"><button type="button" class="${s.density !== 'compact' ? 'active' : ''}" data-action="set-density" data-density="comfortable">נוח</button><button type="button" class="${s.density === 'compact' ? 'active' : ''}" data-action="set-density" data-density="compact">צפוף</button></div><span class="field-hint">מצב צפוף מציג יותר שורות במסך ומסתיר תקצירים.</span></div>
     <div class="settings-preview" style="--accent:${accent.a};--accent-2:${accent.b}"><div class="settings-preview-text"><strong>התצוגה המקדימה שלך</strong><small>כך ייראו כפתורים, תוויות והדגשות באפליקציה.</small></div><span class="status-badge status-scheduled">${icon('sparkles', 13)} תווית לדוגמה</span><button type="button" class="btn btn-primary btn-sm">${icon('send', 15)} שליחת מייל</button></div>
+  </section>
+  <section class="settings-card" style="margin-top:14px">
+    <div class="settings-card-head"><h3>${icon('sparkles', 19)} תוסף עיצובימייל (Sigura)</h3><p class="card-desc">אפשר להפעיל את תבניות העיצוב של התוסף עיצובימייל ישירות בתוך התוכנה — אופציונלי לגמרי.</p></div>
+    <div class="settings-row">
+      <div class="settings-row-text"><strong>הפעלת עיצובימייל</strong><small>${localStorage.getItem('doryotze_sigura_enabled') === '1' ? 'פעיל — כפתור תבניות עיצובימייל זמין בחלון הכתיבה ובתצוגה.' : 'כבוי כברירת מחדל.'}</small></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button type="button" class="btn ${localStorage.getItem('doryotze_sigura_enabled') === '1' ? 'btn-primary' : 'btn-secondary'} btn-sm" data-action="toggle-sigura">${localStorage.getItem('doryotze_sigura_enabled') === '1' ? 'השבת' : 'הפעלה'}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="open-sigura">${icon('layout-template', 15)} צפייה בתבניות</button>
+      </div>
+    </div>
   </section>`;
 }
 
@@ -2359,6 +2372,9 @@ function handleAction(action, el, e) {
     case 'set-theme': patchSettings({ theme: el.dataset.themePick }); break;
     case 'set-accent': patchSettings({ accent: el.dataset.accent }); break;
     case 'set-density': patchSettings({ density: el.dataset.density }); break;
+    case 'set-ui-style': { const st = el.dataset.uiStyle === 'gmail' ? 'gmail' : 'win11'; localStorage.setItem('doryotze_ui_style', st); applyAppearance(); renderView(); showToast(st === 'gmail' ? 'עברת לעיצוב Gmail.' : 'עברת לעיצוב Windows 11.', 'success'); break; }
+    case 'toggle-sigura': { const on = localStorage.getItem('doryotze_sigura_enabled') !== '1'; localStorage.setItem('doryotze_sigura_enabled', on ? '1' : '0'); renderView(); showToast(on ? 'תוסף עיצובימייל הופעל.' : 'תוסף עיצובימייל הושבת.', 'info'); break; }
+    case 'open-sigura': openSiguraModal(); break;
     case 'save-compose-settings': saveComposeSettingsFromPanel(); break;
     case 'export-backup': exportBackup(); break;
     case 'import-backup': importBackup(); break;
@@ -2587,6 +2603,36 @@ async function checkAppUpdateAction() {
   } catch (err) {
     showToast(err?.message || 'בדיקת העדכון נכשלה.', 'error');
   }
+}
+
+function openSiguraModal() {
+  const db = window.SiguraDB || {};
+  const entries = Object.entries(db);
+  const layer = document.createElement('div');
+  layer.className = 'modal-layer';
+  layer.dataset.layer = 'sigura';
+  const cards = entries.length
+    ? entries.slice(0, 24).map(([k, t]) => {
+        const name = (t && (t.name || t.title || k)) || k;
+        const cat = (t && t.category) ? `<small style="color:var(--muted)">${U.esc(t.category)}</small>` : '';
+        return `<div class="settings-card" style="padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div><strong>${U.esc(name)}</strong><div>${cat}</div></div><button type="button" class="btn btn-primary btn-sm" data-sigura-use="${U.esc(k)}">שימוש בתבנית</button></div>`;
+      }).join('')
+    : '<p class="card-desc">לא נטענו תבניות של עיצובימייל.</p>';
+  layer.innerHTML = `<div class="modal modal-md" role="dialog" aria-modal="true" aria-label="תבניות עיצובימייל">
+    <div class="modal-head"><div class="modal-head-main"><h2>עיצובימייל (Sigura)</h2><p>בחר תבנית מעוצבת לפתיחה ישירה במייל חדש.</p></div><button type="button" class="icon-btn" data-sigura-close aria-label="סגירה">${icon('x', 18)}</button></div>
+    <div class="modal-body" style="display:grid;gap:10px;max-height:65vh;overflow-y:auto">${cards}</div>
+  </div>`;
+  layer.addEventListener('click', (e) => {
+    if (e.target === layer || e.target.closest('[data-sigura-close]')) { layer.remove(); return; }
+    const btn = e.target.closest('[data-sigura-use]');
+    if (!btn) return;
+    const t = db[btn.dataset.siguraUse];
+    const html = (t && (t.html || t.body || '')) || '';
+    layer.remove();
+    openCompose({ subject: (t && (t.subject || t.name)) || '', bodyHtml: html });
+    showToast('התבנית נטענה לכתיבת מייל.', 'success');
+  });
+  els.overlayRoot.appendChild(layer);
 }
 
 init();
