@@ -2608,31 +2608,69 @@ async function checkAppUpdateAction() {
 
 function openSiguraModal() {
   const db = window.SiguraDB || {};
-  const entries = Object.entries(db);
+  const sections = db.sections || {};
+  const sectionEntries = Object.entries(sections);
+  const templateEntries = Object.entries(db).filter(([k, v]) => k !== 'sections' && v && (v.html || v.body));
+  const buttons = [
+    { key: 'btn-blue', name: 'כפתור כחול (ראשי)', color: '#0b57d0', html: '<div style="margin:14px 0"><a href="https://" style="display:inline-block;padding:10px 22px;background:#0b57d0;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">לחץ כאן</a></div>' },
+    { key: 'btn-green', name: 'כפתור ירוק (אישור)', color: '#15803d', html: '<div style="margin:14px 0"><a href="https://" style="display:inline-block;padding:10px 22px;background:#15803d;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">אישור והמשך</a></div>' },
+    { key: 'btn-amber', name: 'כפתור כתום (הדגשה)', color: '#d97706', html: '<div style="margin:14px 0"><a href="https://" style="display:inline-block;padding:10px 22px;background:#d97706;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">לפרטים נוספים</a></div>' },
+    { key: 'btn-outline', name: 'כפתור מסגרת נקי', color: '#334155', html: '<div style="margin:14px 0"><a href="https://" style="display:inline-block;padding:9px 22px;background:#ffffff;color:#0b57d0;border:1.5px solid #0b57d0;text-decoration:none;border-radius:8px;font-weight:bold">פתיחת הקישור</a></div>' },
+  ];
+  let activeTab = 'sections';
   const layer = document.createElement('div');
   layer.className = 'modal-layer';
   layer.dataset.layer = 'sigura';
-  const cards = entries.length
-    ? entries.slice(0, 24).map(([k, t]) => {
-        const name = (t && (t.name || t.title || k)) || k;
-        const cat = (t && t.category) ? `<small style="color:var(--muted)">${U.esc(t.category)}</small>` : '';
-        return `<div class="settings-card" style="padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div><strong>${U.esc(name)}</strong><div>${cat}</div></div><button type="button" class="btn btn-primary btn-sm" data-sigura-use="${U.esc(k)}">שימוש בתבנית</button></div>`;
-      }).join('')
-    : '<p class="card-desc">לא נטענו תבניות של עיצובימייל.</p>';
-  layer.innerHTML = `<div class="modal modal-md" role="dialog" aria-modal="true" aria-label="תבניות עיצובימייל">
-    <div class="modal-head"><div class="modal-head-main"><h2>עיצובימייל (Sigura)</h2><p>בחר תבנית מעוצבת לפתיחה ישירה במייל חדש.</p></div><button type="button" class="icon-btn" data-sigura-close aria-label="סגירה">${icon('x', 18)}</button></div>
-    <div class="modal-body" style="display:grid;gap:10px;max-height:65vh;overflow-y:auto">${cards}</div>
-  </div>`;
+
+  const insertHtml = (html, subject = '') => {
+    layer.remove();
+    if (activeComposeEditor) {
+      const cur = activeComposeEditor.getHTML() || '';
+      activeComposeEditor.setHTML(cur + html);
+      showToast('האלמנט נוסף לגוף המייל.', 'success');
+    } else {
+      openCompose(null, { subject, bodyHtml: html });
+      showToast('נפתח מייל חדש עם התבנית.', 'success');
+    }
+  };
+
+  const render = () => {
+    let bodyHtml = '';
+    if (activeTab === 'sections') {
+      bodyHtml = sectionEntries.length
+        ? sectionEntries.map(([k, s]) => `<div class="settings-card" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:14px;height:14px;border-radius:50%;background:${U.esc(s.color || '#0b57d0')};display:inline-block"></span><strong>${U.esc(s.name || k)}</strong></div><button type="button" class="btn btn-primary btn-sm" data-sigura-sec="${U.esc(k)}">הוספה</button></div>`).join('')
+        : '<p class="card-desc">לא נטענו מקטעים.</p>';
+    } else if (activeTab === 'buttons') {
+      bodyHtml = buttons.map((b) => `<div class="settings-card" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:14px;height:14px;border-radius:4px;background:${b.color};display:inline-block"></span><strong>${U.esc(b.name)}</strong></div><button type="button" class="btn btn-primary btn-sm" data-sigura-btn="${U.esc(b.key)}">הוספה</button></div>`).join('');
+    } else {
+      bodyHtml = templateEntries.length
+        ? templateEntries.map(([k, t]) => `<div class="settings-card" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div><strong>${U.esc(t.name || t.title || k)}</strong></div><button type="button" class="btn btn-primary btn-sm" data-sigura-tpl="${U.esc(k)}">שימוש בתבנית</button></div>`).join('')
+        : '<p class="card-desc">לא נמצאו תבניות נוספות.</p>';
+    }
+    layer.innerHTML = `<div class="modal modal-md" role="dialog" aria-modal="true" aria-label="עיצובימייל">
+      <div class="modal-head"><div class="modal-head-main"><h2>עיצובימייל (Sigura)</h2><p>הוסף מקטעים, כפתורים ותבניות מעוצבות ישירות לגוף המייל.</p></div><button type="button" class="icon-btn" data-sigura-close aria-label="סגירה">${icon('x', 18)}</button></div>
+      <div style="display:flex;gap:8px;padding:10px 18px 0;border-bottom:1px solid var(--border)">
+        <button type="button" class="btn btn-sm ${activeTab === 'sections' ? 'btn-primary' : 'btn-ghost'}" data-sigura-tab="sections">מקטעים (${sectionEntries.length})</button>
+        <button type="button" class="btn btn-sm ${activeTab === 'buttons' ? 'btn-primary' : 'btn-ghost'}" data-sigura-tab="buttons">כפתורים (${buttons.length})</button>
+        <button type="button" class="btn btn-sm ${activeTab === 'templates' ? 'btn-primary' : 'btn-ghost'}" data-sigura-tab="templates">תבניות (${templateEntries.length})</button>
+      </div>
+      <div class="modal-body" style="display:grid;gap:8px;max-height:60vh;overflow-y:auto">${bodyHtml}</div>
+    </div>`;
+  };
+
   layer.addEventListener('click', (e) => {
     if (e.target === layer || e.target.closest('[data-sigura-close]')) { layer.remove(); return; }
-    const btn = e.target.closest('[data-sigura-use]');
-    if (!btn) return;
-    const t = db[btn.dataset.siguraUse];
-    const html = (t && (t.html || t.body || '')) || '';
-    layer.remove();
-    openCompose({ subject: (t && (t.subject || t.name)) || '', bodyHtml: html });
-    showToast('התבנית נטענה לכתיבת מייל.', 'success');
+    const tab = e.target.closest('[data-sigura-tab]');
+    if (tab) { activeTab = tab.dataset.siguraTab; render(); return; }
+    const sec = e.target.closest('[data-sigura-sec]');
+    if (sec && sections[sec.dataset.siguraSec]) { insertHtml(sections[sec.dataset.siguraSec].html || ''); return; }
+    const btn = e.target.closest('[data-sigura-btn]');
+    if (btn) { const found = buttons.find((x) => x.key === btn.dataset.siguraBtn); if (found) insertHtml(found.html); return; }
+    const tpl = e.target.closest('[data-sigura-tpl]');
+    if (tpl && db[tpl.dataset.siguraTpl]) { const t = db[tpl.dataset.siguraTpl]; insertHtml(t.html || t.body || '', t.subject || t.name || ''); }
   });
+
+  render();
   els.overlayRoot.appendChild(layer);
 }
 

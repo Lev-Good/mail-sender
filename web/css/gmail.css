@@ -219,12 +219,55 @@ html[data-ui-style="gmail"] .compose-head {
   color: var(--gm-ink);
 }
 
-/* Settings nav tabs in Gmail style */
+/* Settings — horizontal Gmail underlined tabs on top, full-width panel below */
+html[data-ui-style="gmail"] .settings-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+html[data-ui-style="gmail"] .settings-nav {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 4px;
+  padding: 0 4px;
+  margin-bottom: 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--gm-border);
+  border-radius: 0;
+}
+
 html[data-ui-style="gmail"] .settings-nav button {
-  border-radius: 20px;
+  flex: 0 0 auto;
+  border-radius: 0;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 10px 16px;
+  background: transparent;
+  color: var(--gm-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+html[data-ui-style="gmail"] .settings-nav button:hover {
+  background: var(--gm-nav-hover);
+  color: var(--gm-ink);
 }
 
 html[data-ui-style="gmail"] .settings-nav button.active {
-  background: var(--gm-nav-active);
-  color: var(--gm-nav-active-ink);
+  background: transparent;
+  color: var(--gm-blue);
+  border-bottom-color: var(--gm-blue);
+  font-weight: 700;
+}
+
+html[data-ui-style="gmail"] .settings-nav button.active .icon {
+  color: var(--gm-blue);
+}
+
+html[data-ui-style="gmail"] .settings-panel {
+  width: 100%;
 }
