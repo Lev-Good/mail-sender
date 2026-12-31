@@ -1,6 +1,6 @@
 // Thin bridge between the shared UI and a native host.
 // Windows: WebView2 (window.chrome.webview).
-// Android (future): expose window.AndroidMailBridge.postMessage(json) and dispatch
+// Android: the host exposes window.AndroidMailBridge.postMessage(json) and dispatches
 // a "mailsender-message" event on window with the JSON reply as event.detail.
 
 const pending = new Map();

@@ -21,3 +21,11 @@ attachments/
 *.log
 Thumbs.db
 Desktop.ini
+
+# Android build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks

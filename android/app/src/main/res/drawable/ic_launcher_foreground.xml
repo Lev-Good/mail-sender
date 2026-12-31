@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive-icon foreground: the app mark, centered in the 66dp safe zone of the 108dp canvas. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="66dp" android:height="66dp" android:gravity="center">
+        <bitmap android:src="@drawable/ic_launcher_art" android:gravity="fill" />
+    </item>
+</layer-list>

@@ -132,7 +132,10 @@ src/MailSender.Desktop/     מארח Windows (C# WinForms + WebView2)
   EmailService.cs           בניית MIME, חתימה ושליחה ב-SMTP של Gmail
   Models.cs                 מודלים של הנתונים
 web/                        ממשק HTML/CSS/JS משותף ל-Windows ול-Android
+android/                    פרויקט Android (Kotlin, WebView) — ראו docs/ANDROID-BUILD.md
+dist/android/               קובצי APK מוכנים להתקנה
 docs/ANDROID.md             מדריך התאמה ל-Android ומפרט הגשר
+docs/ANDROID-BUILD.md       גרסת Android: בנייה, חתימה והתקנה
 screenshots/                17 צילומי מסך לפרסום
 scripts/DorYotze.iss        סקריפט Inno Setup לבניית קובץ ההתקנה
 scripts/make_icon.py        יצירת האייקון ונכסי התמונה

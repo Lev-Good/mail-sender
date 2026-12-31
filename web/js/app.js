@@ -2270,6 +2270,17 @@ function handleEscape() {
   else top.remove();
 }
 
+// Android hardware/gesture back: close the top overlay first and report whether anything was closed.
+window.__doryotzeCloseOverlay = function () {
+  if (anySuggestionOpen()) { hideSuggestions(); return true; }
+  const layers = $$('.modal-layer, .drawer-layer', els.overlayRoot).filter((el) => el.isConnected);
+  if (!layers.length) { if (els.search && document.activeElement === els.search) { els.search.blur(); hideSearchPanel(); return true; } return false; }
+  const top = layers[layers.length - 1];
+  if (top.dataset.layer === 'onboarding') return true;
+  if (typeof top._onEscape === 'function') top._onEscape(); else top.remove();
+  return true;
+};
+
 function handleAction(action, el, e) {
   if (e) e.preventDefault();
   switch (action) {
@@ -2425,7 +2436,10 @@ function showBootError(err) {
   const boot = $('#bootScreen');
   if (!boot) return;
   boot.classList.remove('done');
-  boot.innerHTML = `<div class="boot-error"><div class="boot-logo" style="margin:0 auto 12px"><img src="assets/app-256.png" alt=""></div><h2>לא ניתן לטעון את האפליקציה</h2><p>${U.esc(err && err.message ? err.message : 'שגיאה לא ידועה')}</p><p>אם פתחת את הקובץ הזה בדפדפן רגיל, יש להפעיל את האפליקציה דרך קובץ ההפעלה של דואר יוצא (DorYotze.exe).</p><button type="button" class="btn btn-primary" id="bootRetry">ניסיון נוסף</button></div>`;
+  const bootHint = window.AndroidMailBridge
+    ? 'יש לסגור את האפליקציה ולפתוח אותה מחדש.'
+    : 'אם פתחת את הקובץ הזה בדפדפן רגיל, יש להפעיל את האפליקציה דרך קובץ ההפעלה של דואר יוצא (DorYotze.exe).';
+  boot.innerHTML = `<div class="boot-error"><div class="boot-logo" style="margin:0 auto 12px"><img src="assets/app-256.png" alt=""></div><h2>לא ניתן לטעון את האפליקציה</h2><p>${U.esc(err && err.message ? err.message : 'שגיאה לא ידועה')}</p><p>${bootHint}</p><button type="button" class="btn btn-primary" id="bootRetry">ניסיון נוסף</button></div>`;
   $('#bootRetry')?.addEventListener('click', () => location.reload());
 }
 
@@ -2451,6 +2465,15 @@ async function init() {
   $('#bootLogo').innerHTML = '<img src="assets/app-256.png" alt="">';
   els.searchIcon.innerHTML = icon('search', 18);
   els.searchClear.innerHTML = icon('x', 14);
+
+  // Android host hooks: "mailsender-wake" lets the native side nudge pending replies after a
+  // background pause; "mailsender-compose-to" opens compose with a mailto: recipient prefilled.
+  window.addEventListener('mailsender-wake', () => { try { document.dispatchEvent(new Event('mailsender-wake')); } catch { /* ignore */ } });
+  window.addEventListener('mailsender-compose-to', (ev) => {
+    const email = String((ev && ev.detail) || '').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+$/.test(email)) return;
+    openCompose(undefined, { to: [{ name: '', email }] });
+  });
 
   document.addEventListener('click', onDocumentClick);
   window.addEventListener('keydown', onGlobalKeyDown);
@@ -2519,6 +2542,7 @@ async function init() {
     renderView();
     els.boot.classList.add('done');
     if (!S.settings.onboardingDone && !hasAccount()) setTimeout(() => openOnboarding(), 200);
+    document.dispatchEvent(new Event('mailsender-ready'));
   } catch (err) {
     console.error(err);
     showBootError(err);

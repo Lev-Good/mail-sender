@@ -1,0 +1,81 @@
+/* ==========================================================================
+   דואר יוצא — Android (WebView) touch layer
+   Loaded after win11.css on every platform; it only applies inside narrow,
+   touch-driven Android WebViews. Windows desktop is not affected.
+   ========================================================================== */
+
+/* Smooth native scrolling; no text-size inflation in WebView */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+button, .nav-item, .mail-row, .mini-row, .chip, .stat-card { touch-action: manipulation; }
+
+/* Android WebView has no user-select on buttons: keep the desktop feel */
+.mail-row, .mini-row, .stat-card, .chip, .label-toggle, .label-check, .theme-card { -webkit-user-select: none; user-select: none; }
+
+@media (max-width: 980px) {
+  /* Phones: 14px inputs stop mobile browsers from zooming when a field gets focus */
+  .input, .select, .textarea, .search-wrap input, .chips-input input, .field-input { font-size: 16px; }
+  .input { height: 40px; }
+
+  /* Slimmer scrollbars on touch screens */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { border-width: 2px; }
+
+  /* Comfortable tap targets in the bottom navigation */
+  .nav-item { height: 50px; }
+  .compose-btn { box-shadow: 0 3px 10px rgba(0, 0, 0, .22); }
+  .row-icon-btn { width: 34px; height: 34px; }
+  .contact-fav { width: 36px; height: 36px; }
+  .icon-btn { width: 36px; height: 36px; }
+}
+
+@media (max-width: 780px) {
+  /* Top bar: brand mark stays visible on phones, text hidden (base rule hides .brand) */
+  .brand { display: flex; padding: 2px; flex-shrink: 0; }
+  .brand-text { display: none; }
+  .topbar { padding: 0 10px; gap: 6px; }
+  .topbar-icon { display: inline-flex; }
+
+  /* Bottom navigation sits above the system navigation bar */
+  .sidebar { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .content { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+
+  /* Bottom sheets: rounded top corners, drag-free but scrollable */
+  .modal-layer { align-items: flex-end; padding: 0; }
+  .modal { max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .schedule-dialog { width: 100%; border-radius: 8px 8px 0 0; border-bottom: 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); max-height: 92dvh; overflow-y: auto; }
+  .modal-foot { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .compose-dialog { height: 100dvh; }
+  .compose-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .drawer { height: 100dvh; }
+  .drawer-foot { padding-bottom: calc(13px + env(safe-area-inset-bottom, 0px)); }
+  .toast-root { top: calc(62px + env(safe-area-inset-top, 0px)); }
+
+  /* Editor toolbar: horizontal scroll on narrow phones, like mobile mail apps */
+  .editor-toolbar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-height: none; -webkit-overflow-scrolling: touch; padding: 6px; }
+  .editor-toolbar .tb-group { flex-shrink: 0; }
+  .tb-block { width: 92px; }
+  .emoji-panel { position: fixed; left: 8px; right: 8px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); top: auto; width: auto; max-width: none; max-height: 46dvh; overflow-y: auto; z-index: 200; grid-template-columns: repeat(8, 1fr); }
+  .emoji-btn { width: 100%; height: 40px; }
+
+  /* Stats: 2 columns on phones, not 1 */
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-info small { white-space: normal; line-height: 1.35; }
+  .hero-actions .btn { flex: 1 1 auto; }
+
+  /* Compose sheet */
+  .field-label { width: 48px; }
+  .chips-input input { min-width: 120px; font-size: 16px; }
+
+  /* Settings navigation: horizontal strip */
+  .settings-nav { margin-inline: 0; }
+}
+
+@media (max-width: 420px) {
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .view-title-row h1 { font-size: 22px; }
+  .hero-copy p { display: none; }
+  .hero-card { padding: 18px 16px; }
+  .hero-actions .btn { padding: 0 10px; }
+  .compose-title h2 { font-size: 15px; }
+}
