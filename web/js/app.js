@@ -2624,9 +2624,11 @@ function openSiguraModal() {
 
   const insertHtml = (html, subject = '') => {
     layer.remove();
-    if (activeComposeEditor) {
-      const cur = activeComposeEditor.getHTML() || '';
-      activeComposeEditor.setHTML(cur + html);
+    if (composeEditor) {
+      const cur = composeEditor.getHTML() || '';
+      composeEditor.setHTML(cur + html);
+      composeEditor.focusEnd();
+      if (typeof markComposeDirty === 'function') markComposeDirty();
       showToast('האלמנט נוסף לגוף המייל.', 'success');
     } else {
       openCompose(null, { subject, bodyHtml: html });
@@ -2638,13 +2640,31 @@ function openSiguraModal() {
     let bodyHtml = '';
     if (activeTab === 'sections') {
       bodyHtml = sectionEntries.length
-        ? sectionEntries.map(([k, s]) => `<div class="settings-card" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:14px;height:14px;border-radius:50%;background:${U.esc(s.color || '#0b57d0')};display:inline-block"></span><strong>${U.esc(s.name || k)}</strong></div><button type="button" class="btn btn-primary btn-sm" data-sigura-sec="${U.esc(k)}">הוספה</button></div>`).join('')
+        ? sectionEntries.map(([k, s]) => `<div class="settings-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <div style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:50%;background:${U.esc(s.color || '#0b57d0')};display:inline-block"></span><strong>${U.esc(s.name || k)}</strong></div>
+              <button type="button" class="btn btn-primary btn-sm" data-sigura-sec="${U.esc(k)}">הוספה למייל</button>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff;max-height:110px;overflow:hidden;pointer-events:none;font-size:12px">${s.html || ''}</div>
+          </div>`).join('')
         : '<p class="card-desc">לא נטענו מקטעים.</p>';
     } else if (activeTab === 'buttons') {
-      bodyHtml = buttons.map((b) => `<div class="settings-card" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:14px;height:14px;border-radius:4px;background:${b.color};display:inline-block"></span><strong>${U.esc(b.name)}</strong></div><button type="button" class="btn btn-primary btn-sm" data-sigura-btn="${U.esc(b.key)}">הוספה</button></div>`).join('');
+      bodyHtml = buttons.map((b) => `<div class="settings-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <strong>${U.esc(b.name)}</strong>
+            <button type="button" class="btn btn-primary btn-sm" data-sigura-btn="${U.esc(b.key)}">הוספה למייל</button>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:8px;padding:4px 10px;background:#fff;pointer-events:none;text-align:center">${b.html}</div>
+        </div>`).join('');
     } else {
       bodyHtml = templateEntries.length
-        ? templateEntries.map(([k, t]) => `<div class="settings-card" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div><strong>${U.esc(t.name || t.title || k)}</strong></div><button type="button" class="btn btn-primary btn-sm" data-sigura-tpl="${U.esc(k)}">שימוש בתבנית</button></div>`).join('')
+        ? templateEntries.map(([k, t]) => `<div class="settings-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <strong>${U.esc(t.name || t.title || k)}</strong>
+              <button type="button" class="btn btn-primary btn-sm" data-sigura-tpl="${U.esc(k)}">שימוש בתבנית</button>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff;max-height:120px;overflow:hidden;pointer-events:none;font-size:12px">${t.html || t.body || ''}</div>
+          </div>`).join('')
         : '<p class="card-desc">לא נמצאו תבניות נוספות.</p>';
     }
     layer.innerHTML = `<div class="modal modal-md" role="dialog" aria-modal="true" aria-label="עיצובימייל">
