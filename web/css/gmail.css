@@ -229,9 +229,12 @@ html[data-ui-style="gmail"] .settings-layout {
 html[data-ui-style="gmail"] .settings-nav {
   display: flex;
   flex-direction: row;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 0 4px;
   margin-bottom: 16px;
   background: transparent;
@@ -242,10 +245,14 @@ html[data-ui-style="gmail"] .settings-nav {
 
 html[data-ui-style="gmail"] .settings-nav button {
   flex: 0 0 auto;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border-radius: 0;
   border: none;
   border-bottom: 3px solid transparent;
-  padding: 10px 16px;
+  padding: 10px 14px;
   background: transparent;
   color: var(--gm-muted);
   font-weight: 500;
