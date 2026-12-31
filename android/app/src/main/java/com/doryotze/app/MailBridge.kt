@@ -211,8 +211,8 @@ class MailBridge(
     private fun importDeviceContacts(): JSONObject {
         val resolver = context.contentResolver
         val existingEmails = HashSet<String>()
-        val state = engine.handle("app.getState", JSONObject())
-        val existingArr = state.optJSONArray("contacts")
+        val state = engine.handle("app.getState", JSONObject()) as? JSONObject
+        val existingArr = state?.optJSONArray("contacts")
         if (existingArr != null) {
             for (i in 0 until existingArr.length()) {
                 val e = existingArr.optJSONObject(i)?.optString("email")?.trim()?.lowercase(Locale.US) ?: ""
