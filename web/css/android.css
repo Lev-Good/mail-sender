@@ -45,8 +45,14 @@ button, .nav-item, .mail-row, .mini-row, .chip, .stat-card { touch-action: manip
   .modal { max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom, 0px); }
   .schedule-dialog { width: 100%; border-radius: 8px 8px 0 0; border-bottom: 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); max-height: 92dvh; overflow-y: auto; }
   .modal-foot { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
-  .compose-dialog { height: 100dvh; }
-  .compose-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .compose-dialog { height: 100dvh; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  .compose-head, .compose-fields, .compose-meta, .compose-attachments, .compose-foot { flex-shrink: 0; position: relative; }
+  .compose-body, .compose-editor { flex: 1 0 auto; display: flex; flex-direction: column; min-height: 220px; overflow: visible; }
+  .compose-editor .editor-toolbar { flex-shrink: 0; }
+  .compose-editor .editor-scroll { flex: 1 0 auto; min-height: 180px; max-height: none; overflow: visible; }
+  .compose-editor .editor-body { min-height: 180px; height: auto; overflow: visible; }
+  .compose-foot { flex-wrap: wrap; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .compose-foot-actions { flex-wrap: wrap; gap: 6px; }
   .drawer { height: 100dvh; }
   .drawer-foot { padding-bottom: calc(13px + env(safe-area-inset-bottom, 0px)); }
   .toast-root { top: calc(62px + env(safe-area-inset-top, 0px)); }
@@ -67,8 +73,14 @@ button, .nav-item, .mail-row, .mini-row, .chip, .stat-card { touch-action: manip
   .field-label { width: 48px; }
   .chips-input input { min-width: 120px; font-size: 16px; }
 
-  /* Settings navigation: horizontal strip */
-  .settings-nav { margin-inline: 0; }
+  /* Settings: stack vertically — tabs strip on top, panel full-width below */
+  .settings-layout { display: flex !important; flex-direction: column !important; grid-template-columns: 1fr !important; gap: 12px; width: 100%; min-width: 0; }
+  .settings-nav { display: flex !important; flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 6px; padding: 6px; margin-inline: 0; width: 100%; min-width: 0; }
+  .settings-nav button { flex: 0 0 auto; white-space: nowrap; }
+  .settings-panel { width: 100%; min-width: 0; }
+  .settings-two-col { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 12px; }
+  .settings-card { width: 100%; min-width: 0; box-sizing: border-box; }
+  .settings-row { flex-wrap: wrap; gap: 10px; }
 }
 
 @media (max-width: 420px) {
