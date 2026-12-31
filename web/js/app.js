@@ -2609,14 +2609,13 @@ async function checkAppUpdateAction() {
 function openSiguraModal() {
   const db = window.SiguraDB || {};
   const sections = db.sections || {};
+  const templates = db.templates || {};
+  const sigButtons = db.buttons || {};
+  const dividers = db.dividers || {};
   const sectionEntries = Object.entries(sections);
-  const templateEntries = Object.entries(db).filter(([k, v]) => k !== 'sections' && v && (v.html || v.body));
-  const buttons = [
-    { key: 'btn-blue', name: 'כפתור כחול (ראשי)', color: '#0b57d0', html: '<div style="margin:14px 0"><a href="https://" style="display:inline-block;padding:10px 22px;background:#0b57d0;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">לחץ כאן</a></div>' },
-    { key: 'btn-green', name: 'כפתור ירוק (אישור)', color: '#15803d', html: '<div style="margin:14px 0"><a href="https://" style="display:inline-block;padding:10px 22px;background:#15803d;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">אישור והמשך</a></div>' },
-    { key: 'btn-amber', name: 'כפתור כתום (הדגשה)', color: '#d97706', html: '<div style="margin:14px 0"><a href="https://" style="display:inline-block;padding:10px 22px;background:#d97706;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">לפרטים נוספים</a></div>' },
-    { key: 'btn-outline', name: 'כפתור מסגרת נקי', color: '#334155', html: '<div style="margin:14px 0"><a href="https://" style="display:inline-block;padding:9px 22px;background:#ffffff;color:#0b57d0;border:1.5px solid #0b57d0;text-decoration:none;border-radius:8px;font-weight:bold">פתיחת הקישור</a></div>' },
-  ];
+  const templateEntries = Object.entries(templates);
+  const buttonEntries = Object.entries(sigButtons);
+  const dividerEntries = Object.entries(dividers);
   let activeTab = 'sections';
   const layer = document.createElement('div');
   layer.className = 'modal-layer';
@@ -2636,43 +2635,29 @@ function openSiguraModal() {
     }
   };
 
+  const renderCards = (entries, attr, emptyMsg, maxH = '120px') => entries.length
+    ? entries.map(([k, item]) => `<div class="settings-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div style="display:flex;align-items:center;gap:8px">${item.color ? `<span style="width:12px;height:12px;border-radius:50%;background:${U.esc(item.color)};display:inline-block"></span>` : ''}<strong>${U.esc(item.name || item.title || k)}</strong></div>
+          <button type="button" class="btn btn-primary btn-sm" data-${attr}="${U.esc(k)}">הוספה למייל</button>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff;max-height:${maxH};overflow:hidden;pointer-events:none;font-size:12px">${item.html || item.body || ''}</div>
+      </div>`).join('')
+    : `<p class="card-desc">${emptyMsg}</p>`;
+
   const render = () => {
     let bodyHtml = '';
-    if (activeTab === 'sections') {
-      bodyHtml = sectionEntries.length
-        ? sectionEntries.map(([k, s]) => `<div class="settings-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-              <div style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:50%;background:${U.esc(s.color || '#0b57d0')};display:inline-block"></span><strong>${U.esc(s.name || k)}</strong></div>
-              <button type="button" class="btn btn-primary btn-sm" data-sigura-sec="${U.esc(k)}">הוספה למייל</button>
-            </div>
-            <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff;max-height:110px;overflow:hidden;pointer-events:none;font-size:12px">${s.html || ''}</div>
-          </div>`).join('')
-        : '<p class="card-desc">לא נטענו מקטעים.</p>';
-    } else if (activeTab === 'buttons') {
-      bodyHtml = buttons.map((b) => `<div class="settings-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-            <strong>${U.esc(b.name)}</strong>
-            <button type="button" class="btn btn-primary btn-sm" data-sigura-btn="${U.esc(b.key)}">הוספה למייל</button>
-          </div>
-          <div style="border:1px solid var(--border);border-radius:8px;padding:4px 10px;background:#fff;pointer-events:none;text-align:center">${b.html}</div>
-        </div>`).join('');
-    } else {
-      bodyHtml = templateEntries.length
-        ? templateEntries.map(([k, t]) => `<div class="settings-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-              <strong>${U.esc(t.name || t.title || k)}</strong>
-              <button type="button" class="btn btn-primary btn-sm" data-sigura-tpl="${U.esc(k)}">שימוש בתבנית</button>
-            </div>
-            <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff;max-height:120px;overflow:hidden;pointer-events:none;font-size:12px">${t.html || t.body || ''}</div>
-          </div>`).join('')
-        : '<p class="card-desc">לא נמצאו תבניות נוספות.</p>';
-    }
+    if (activeTab === 'sections') bodyHtml = renderCards(sectionEntries, 'sigura-sec', 'לא נטענו מקטעים.', '110px');
+    else if (activeTab === 'buttons') bodyHtml = renderCards(buttonEntries, 'sigura-btn', 'לא נטענו כפתורים.', '80px');
+    else if (activeTab === 'dividers') bodyHtml = renderCards(dividerEntries, 'sigura-div', 'לא נטענו מפרידים.', '60px');
+    else bodyHtml = renderCards(templateEntries, 'sigura-tpl', 'לא נטענו תבניות.', '140px');
     layer.innerHTML = `<div class="modal modal-md" role="dialog" aria-modal="true" aria-label="עיצובימייל">
-      <div class="modal-head"><div class="modal-head-main"><h2>עיצובימייל (Sigura)</h2><p>הוסף מקטעים, כפתורים ותבניות מעוצבות ישירות לגוף המייל.</p></div><button type="button" class="icon-btn" data-sigura-close aria-label="סגירה">${icon('x', 18)}</button></div>
-      <div style="display:flex;gap:8px;padding:10px 18px 0;border-bottom:1px solid var(--border)">
+      <div class="modal-head"><div class="modal-head-main"><h2>עיצובימייל (Sigura)</h2><p>הוסף מקטעים, תבניות, כפתורים ומפרידים מעוצבים ישירות לגוף המייל.</p></div><button type="button" class="icon-btn" data-sigura-close aria-label="סגירה">${icon('x', 18)}</button></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px 8px;border-bottom:1px solid var(--border)">
         <button type="button" class="btn btn-sm ${activeTab === 'sections' ? 'btn-primary' : 'btn-ghost'}" data-sigura-tab="sections">מקטעים (${sectionEntries.length})</button>
-        <button type="button" class="btn btn-sm ${activeTab === 'buttons' ? 'btn-primary' : 'btn-ghost'}" data-sigura-tab="buttons">כפתורים (${buttons.length})</button>
         <button type="button" class="btn btn-sm ${activeTab === 'templates' ? 'btn-primary' : 'btn-ghost'}" data-sigura-tab="templates">תבניות (${templateEntries.length})</button>
+        <button type="button" class="btn btn-sm ${activeTab === 'buttons' ? 'btn-primary' : 'btn-ghost'}" data-sigura-tab="buttons">כפתורים (${buttonEntries.length})</button>
+        <button type="button" class="btn btn-sm ${activeTab === 'dividers' ? 'btn-primary' : 'btn-ghost'}" data-sigura-tab="dividers">מפרידים (${dividerEntries.length})</button>
       </div>
       <div class="modal-body" style="display:grid;gap:8px;max-height:60vh;overflow-y:auto">${bodyHtml}</div>
     </div>`;
@@ -2685,9 +2670,11 @@ function openSiguraModal() {
     const sec = e.target.closest('[data-sigura-sec]');
     if (sec && sections[sec.dataset.siguraSec]) { insertHtml(sections[sec.dataset.siguraSec].html || ''); return; }
     const btn = e.target.closest('[data-sigura-btn]');
-    if (btn) { const found = buttons.find((x) => x.key === btn.dataset.siguraBtn); if (found) insertHtml(found.html); return; }
+    if (btn && sigButtons[btn.dataset.siguraBtn]) { insertHtml(sigButtons[btn.dataset.siguraBtn].html || ''); return; }
+    const div = e.target.closest('[data-sigura-div]');
+    if (div && dividers[div.dataset.siguraDiv]) { insertHtml(dividers[div.dataset.siguraDiv].html || ''); return; }
     const tpl = e.target.closest('[data-sigura-tpl]');
-    if (tpl && db[tpl.dataset.siguraTpl]) { const t = db[tpl.dataset.siguraTpl]; insertHtml(t.html || t.body || '', t.subject || t.name || ''); }
+    if (tpl && templates[tpl.dataset.siguraTpl]) { const t = templates[tpl.dataset.siguraTpl]; insertHtml(t.html || t.body || '', t.subject || t.name || ''); }
   });
 
   render();
