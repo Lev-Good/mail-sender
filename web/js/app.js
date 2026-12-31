@@ -1731,6 +1731,7 @@ function composeTemplateHtml() {
         <button type="button" class="icon-btn bordered" data-action="compose-schedule" title="תזמון שליחה" aria-label="תזמון שליחה">${icon('calendar-clock', 18)}</button>
         <span class="divider"></span>
         <button type="button" class="icon-btn" data-action="compose-attach" title="צירוף קבצים (עד 25MB בסך הכול)" aria-label="צירוף קבצים">${icon('paperclip', 18)}</button>
+        ${localStorage.getItem('doryotze_sigura_enabled') === '1' ? `<button type="button" class="icon-btn" data-action="open-sigura" title="עיצובימייל — תבניות מעוצבות" aria-label="עיצובימייל">${icon('sparkles', 18)}</button>` : ''}
         <button type="button" class="icon-btn danger" data-action="compose-discard" title="ביטול ומחיקת הטיוטה" aria-label="ביטול ומחיקת הטיוטה">${icon('trash-2', 18)}</button>
       </div>
       <div class="compose-foot-group">
