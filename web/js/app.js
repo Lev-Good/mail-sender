@@ -635,8 +635,10 @@ function renderContacts() {
   const lf = filters.contacts;
   const favOnly = filters.contactsFav;
   const items = S.contacts.filter((c) => (!lf || (c.labelIds || []).includes(lf)) && (!favOnly || c.favorite)).sort((a, b) => (Number(b.favorite) - Number(a.favorite)) || (a.name || a.email).localeCompare(b.name || b.email, 'he'));
+  const isAndroid = !!window.AndroidMailBridge;
+  const deviceBtn = isAndroid ? `<button type="button" class="btn btn-secondary" data-action="import-device-contacts">${icon('users', 16)} ייבוא מהמכשיר</button>` : '';
   return `<div class="view">
-    ${viewHeader('אנשי קשר', 'כל אנשי הקשר נשמרים במחשב. אפשר לייבא ולייצא ב-CSV, לתייג, לסמן במועדפים ולשלוח מייל בקליק.', `<button type="button" class="btn btn-secondary" data-action="import-contacts">${icon('upload', 16)} ייבוא CSV</button><button type="button" class="btn btn-secondary" data-action="export-contacts">${icon('download', 16)} ייצוא CSV</button><button type="button" class="btn btn-primary" data-action="new-contact">${icon('plus', 17)} איש קשר חדש</button>`, S.contacts.length)}
+    ${viewHeader('אנשי קשר', 'כל אנשי הקשר נשמרים במכשיר. אפשר לייבא מהטלפון או מ-CSV, לתייג, לסמן במועדפים ולשלוח מייל בקליק.', `${deviceBtn}<button type="button" class="btn btn-secondary" data-action="import-contacts">${icon('upload', 16)} ייבוא CSV</button><button type="button" class="btn btn-secondary" data-action="export-contacts">${icon('download', 16)} ייצוא CSV</button><button type="button" class="btn btn-primary" data-action="new-contact">${icon('plus', 17)} איש קשר חדש</button>`, S.contacts.length)}
     ${labelFilterBar('contacts', true)}
     ${items.length ? `<div class="contact-grid">${items.map(contactCard).join('')}</div>` : (S.contacts.length ? emptyState('search', 'לא נמצאו אנשי קשר בסינון הזה', 'נסה להסיר את הסינון או לבחור תווית אחרת.', `<button type="button" class="btn btn-secondary" data-action="clear-contact-filters">הצגת כל אנשי הקשר</button>`) : emptyState('users', 'ספר הכתובות שלך מתחיל כאן', 'הוסף אנשי קשר ידנית או ייבא קובץ CSV. אחר כך אפשר יהיה לבחור אותם במהירות בכל מייל חדש.', `<div class="view-actions" style="justify-content:center"><button type="button" class="btn btn-primary" data-action="new-contact">${icon('plus', 17)} איש קשר חדש</button><button type="button" class="btn btn-secondary" data-action="import-contacts">${icon('upload', 16)} ייבוא CSV</button></div>`))}
   </div>`;
@@ -1197,6 +1199,7 @@ function renderAboutSettings() {
       <div class="info-row"><span class="info-key">מצב שליחה</span><span class="info-val">${S.info?.testMode ? 'שרת SMTP מקומי לבדיקות (מצב פיתוח)' : 'Gmail SMTP מאובטח (smtp.gmail.com:465, SSL)'}</span></div>
       <div class="info-row"><span class="info-key">מצב הפעלה</span><span class="info-val">${S.info?.portable ? 'נייד — כל הנתונים נשמרים בתיקיית Data שליד קובץ התוכנה' : 'רגיל — הנתונים נשמרים בתיקיית AppData של המשתמש'}</span></div>
       <div class="info-row"><span class="info-key">תיקיית נתונים</span><span class="info-val"><div class="code-line"><code>${U.esc(S.info?.dataDir || '')}</code></div></span></div>
+      ${window.AndroidMailBridge ? `<div class="info-row"><span class="info-key">עדכונים</span><span class="info-val"><button type="button" class="btn btn-secondary btn-sm" data-action="check-app-update">${icon('refresh-cw', 15)} בדיקת עדכונים</button></span></div>` : ''}
     </div>
   </section>
   <section class="settings-card">
@@ -2286,6 +2289,8 @@ function handleAction(action, el, e) {
   switch (action) {
     case 'go-home': navigate('home'); break;
     case 'go-view': { const v = el.dataset.view; if (['home', 'sent', 'drafts', 'scheduled', 'templates', 'contacts', 'labels', 'settings'].includes(v)) navigate(v); break; }
+    case 'import-device-contacts': importDeviceContactsAction(); break;
+    case 'check-app-update': checkAppUpdateAction(); break;
     case 'go-account': settingsTab = 'account'; navigate('settings'); break;
     case 'toggle-theme': { const dark = document.documentElement.dataset.theme === 'dark'; patchSettings({ theme: dark ? 'light' : 'dark' }); break; }
     case 'compose': openCompose(); break;
@@ -2546,6 +2551,41 @@ async function init() {
   } catch (err) {
     console.error(err);
     showBootError(err);
+  }
+}
+
+async function importDeviceContactsAction() {
+  try {
+    showToast('מבקש הרשאה ומייבא אנשי קשר…', 'info');
+    const res = await bridge.call('contacts.importFromDevice');
+    await refreshState();
+    renderShell();
+    renderView();
+    showToast(`יובאו ${res.added || 0} אנשי קשר (${res.skipped || 0} דולגו).`, 'success');
+  } catch (err) {
+    showToast(err?.message || 'ייבוא אנשי הקשר נכשל.', 'error');
+  }
+}
+
+async function checkAppUpdateAction() {
+  try {
+    showToast('בודק עדכונים…', 'info');
+    const res = await bridge.call('app.checkUpdate');
+    if (!res.hasUpdate) {
+      showToast(`האפליקציה מעודכנת (גרסה ${res.currentVersion}).`, 'success');
+      return;
+    }
+    const ok = await confirmDialog({
+      title: `זמין עדכון חדש (${res.latestVersion})`,
+      message: `הגרסה המותקנת: ${res.currentVersion}\nהגרסה החדשה: ${res.latestVersion}\n\nלהוריד ולהתקין את העדכון מתוך האפליקציה?`,
+      confirmLabel: 'הורדה והתקנה',
+      cancelLabel: 'אחר כך',
+    });
+    if (!ok) return;
+    showToast('מוריד את העדכון…', 'info');
+    await bridge.call('app.installUpdate', { url: res.apkUrl });
+  } catch (err) {
+    showToast(err?.message || 'בדיקת העדכון נכשלה.', 'error');
   }
 }
 

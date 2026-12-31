@@ -23,6 +23,10 @@ interface HostUi {
     fun toast(message: String)
     /** The web layer may be frozen while backgrounded; nudge it to drain pending promises. */
     fun wakeWeb()
+    /** Requests READ_CONTACTS runtime permission and invokes callback with granted status. */
+    fun requestContactsPermission(onResult: (Boolean) -> Unit)
+    /** Launches the Android package installer for a downloaded APK file. */
+    fun installApk(apkFile: java.io.File)
 }
 
 /**
@@ -73,6 +77,45 @@ class MailBridge(
                 "app.openDataFolder" -> {
                     mainHandler.post { host.toast("הנתונים של דואר יוצא נשמרים באחסון הפרטי של האפליקציה.") }
                     replyOk(id, JSONObject().put("ok", true))
+                }
+                "contacts.importFromDevice" -> {
+                    mainHandler.post {
+                        host.requestContactsPermission { granted ->
+                            worker.execute {
+                                if (!granted) {
+                                    replyError(id, "לא ניתנה הרשאה לגשת לאנשי הקשר של המכשיר.")
+                                    return@execute
+                                }
+                                try {
+                                    val res = importDeviceContacts()
+                                    replyOk(id, res)
+                                } catch (e: Exception) {
+                                    replyError(id, "לא ניתן לקרוא את אנשי הקשר מהמכשיר: " + (e.message ?: e.javaClass.simpleName))
+                                }
+                            }
+                        }
+                    }
+                }
+                "app.checkUpdate" -> {
+                    try {
+                        replyOk(id, checkAppUpdate())
+                    } catch (e: Exception) {
+                        replyError(id, "בדיקת העדכון נכשלה: " + (e.message ?: e.javaClass.simpleName))
+                    }
+                }
+                "app.installUpdate" -> {
+                    val url = params.optString("url").trim()
+                    if (!url.startsWith("https://")) {
+                        replyError(id, "קישור עדכון לא תקין.")
+                        return
+                    }
+                    try {
+                        val file = downloadUpdateApk(url)
+                        mainHandler.post { host.installApk(file) }
+                        replyOk(id, JSONObject().put("ok", true))
+                    } catch (e: Exception) {
+                        replyError(id, "הורדת העדכון נכשלה: " + (e.message ?: e.javaClass.simpleName))
+                    }
                 }
                 "file.exportText" -> {
                     val ext = Regex("[^a-zA-Z0-9]").replace(params.optString("filterExt", "txt").ifBlank { "txt" }, "").ifBlank { "txt" }
@@ -161,6 +204,124 @@ class MailBridge(
         if (!m.isNullOrBlank() && m.any { it in '\u0590'..'\u05FF' }) return m
         Log.w("DorYotze", "bridge error", e)
         return "אירעה שגיאה לא ידועה. נסה שוב."
+    }
+
+    // ---------- Device contacts & in-app updates ----------
+
+    private fun importDeviceContacts(): JSONObject {
+        val resolver = context.contentResolver
+        val existingEmails = HashSet<String>()
+        val state = engine.handle("app.getState", JSONObject())
+        val existingArr = state.optJSONArray("contacts")
+        if (existingArr != null) {
+            for (i in 0 until existingArr.length()) {
+                val e = existingArr.optJSONObject(i)?.optString("email")?.trim()?.lowercase(Locale.US) ?: ""
+                if (e.isNotEmpty()) existingEmails.add(e)
+            }
+        }
+        val projection = arrayOf(
+            android.provider.ContactsContract.CommonDataKinds.Email.DISPLAY_NAME_PRIMARY,
+            android.provider.ContactsContract.CommonDataKinds.Email.ADDRESS,
+        )
+        var added = 0
+        var skipped = 0
+        resolver.query(
+            android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+            projection,
+            null,
+            null,
+            null,
+        )?.use { c ->
+            val nameIdx = c.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Email.DISPLAY_NAME_PRIMARY)
+            val emailIdx = c.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Email.ADDRESS)
+            while (c.moveToNext()) {
+                val email = if (emailIdx >= 0) c.getString(emailIdx)?.trim().orEmpty() else ""
+                if (email.isEmpty() || !email.contains("@")) { skipped++; continue }
+                val key = email.lowercase(Locale.US)
+                if (existingEmails.contains(key)) { skipped++; continue }
+                existingEmails.add(key)
+                val name = (if (nameIdx >= 0) c.getString(nameIdx)?.trim().orEmpty() else "").ifEmpty { email.substringBefore("@") }
+                engine.handle(
+                    "contacts.save",
+                    JSONObject().put("name", name).put("email", email),
+                )
+                added++
+            }
+        }
+        return JSONObject().put("added", added).put("skipped", skipped).put("total", added + skipped)
+    }
+
+    private fun checkAppUpdate(): JSONObject {
+        val current = BuildConfig.VERSION_NAME
+        val url = java.net.URL("https://api.github.com/repos/Lev-Good/mail-sender/releases/latest")
+        val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12000
+            readTimeout = 12000
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", "DorYotze-Android/$current")
+        }
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) throw IllegalStateException("שגיאת שרת ($code)")
+            val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val json = JSONObject(body)
+            val tag = json.optString("tag_name").removePrefix("v").trim()
+            val assets = json.optJSONArray("assets")
+            var apkUrl = ""
+            var apkName = ""
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val a = assets.optJSONObject(i) ?: continue
+                    val n = a.optString("name")
+                    if (n.endsWith(".apk", ignoreCase = true) && !n.contains("debug", ignoreCase = true)) {
+                        apkUrl = a.optString("browser_download_url")
+                        apkName = n
+                        break
+                    }
+                }
+            }
+            val hasUpdate = apkUrl.isNotEmpty() && compareVersions(tag, current) > 0
+            return JSONObject()
+                .put("currentVersion", current)
+                .put("latestVersion", tag.ifEmpty { current })
+                .put("hasUpdate", hasUpdate)
+                .put("apkUrl", apkUrl)
+                .put("apkName", apkName)
+                .put("notes", json.optString("body").take(500))
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun compareVersions(a: String, b: String): Int {
+        val pa = a.split(".").map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
+        val pb = b.split(".").map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
+        val max = maxOf(pa.size, pb.size)
+        for (i in 0 until max) {
+            val va = pa.getOrElse(i) { 0 }
+            val vb = pb.getOrElse(i) { 0 }
+            if (va != vb) return va.compareTo(vb)
+        }
+        return 0
+    }
+
+    private fun downloadUpdateApk(apkUrl: String): java.io.File {
+        val dir = java.io.File(context.cacheDir, "updates").apply { mkdirs() }
+        val out = java.io.File(dir, "DorYotze-update.apk")
+        val conn = (java.net.URL(apkUrl).openConnection() as java.net.HttpURLConnection).apply {
+            instanceFollowRedirects = true
+            connectTimeout = 15000
+            readTimeout = 30000
+            setRequestProperty("User-Agent", "DorYotze-Android/${BuildConfig.VERSION_NAME}")
+        }
+        try {
+            if (conn.responseCode !in 200..299) throw IllegalStateException("שגיאת הורדה (${conn.responseCode})")
+            conn.inputStream.use { input -> out.outputStream().use { input.copyTo(it) } }
+        } finally {
+            conn.disconnect()
+        }
+        return out
     }
 
     // ---------- SAF helpers ----------

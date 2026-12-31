@@ -51,6 +51,7 @@ class MainActivity : AppCompatActivity(), HostUi {
     // ---- Pending callbacks ----
     private var pendingFileChooser: ValueCallback<Array<Uri>>? = null
     private var pendingSaf: ((String?) -> Unit)? = null
+    private var pendingContactsPerm: ((Boolean) -> Unit)? = null
     private var pendingShareText: Pair<String, String>? = null
     private var pendingMailtoTo: String? = null
     private var pendingMailtoSent = false
@@ -72,6 +73,11 @@ class MainActivity : AppCompatActivity(), HostUi {
         val cb = pendingSaf; pendingSaf = null
         val uri = if (res.resultCode == RESULT_OK) res.data?.data?.toString() else null
         cb?.invoke(uri)
+    }
+
+    private val contactsPermLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val cb = pendingContactsPerm; pendingContactsPerm = null
+        cb?.invoke(granted)
     }
 
     private val refreshReceiver = object : BroadcastReceiver() {
@@ -324,6 +330,31 @@ class MainActivity : AppCompatActivity(), HostUi {
     override fun wakeWeb() {
         if (!pageLoaded) return
         try { webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('mailsender-wake'))", null) } catch (_: Exception) { }
+    }
+
+    override fun requestContactsPermission(onResult: (Boolean) -> Unit) {
+        val granted = ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CONTACTS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            onResult(true)
+            return
+        }
+        pendingContactsPerm?.invoke(false)
+        pendingContactsPerm = onResult
+        contactsPermLauncher.launch(android.Manifest.permission.READ_CONTACTS)
+    }
+
+    override fun installApk(apkFile: java.io.File) {
+        try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", apkFile)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            toast("לא ניתן לפתוח את מתקין האפליקציות. בדוק הרשאת התקנה ממקורות לא ידועים.")
+        }
     }
 
     private fun openIntent(url: String) {
